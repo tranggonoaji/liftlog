@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171b27"><link rel="manifest" href="manifest.webmanifest">
+<title>LiftLog – Gym Tracker</title>
+<style>
+:root{--bg:#10131b;--panel:#1b2130;--panel2:#252d3d;--text:#f5f7fb;--muted:#9ba6b8;--lime:#b9f36b;--line:#343d4e;--blue:#77aef7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:86px}
+header{padding:20px 16px 16px;background:#171b27;position:sticky;top:0;z-index:3;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.08em}.logo{background:var(--lime);color:#17210e;padding:9px;border-radius:12px}
+.sub{font-size:11px;color:var(--lime);letter-spacing:.12em}
+main{max-width:720px;margin:auto;padding:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 18px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}.stat small,.muted{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:3px}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0 20px}.day{border:0;border-radius:10px;padding:11px 4px;background:var(--panel2);color:var(--text);font-weight:700}.day.active{background:var(--lime);color:#17210e}
+h2{font-size:21px;margin:8px 0 3px}.exercise{margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.exhead{padding:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}.exhead small{display:block;color:var(--muted);margin-top:4px}
+table{width:100%;border-collapse:collapse;text-align:center;font-size:12px}th{color:var(--muted);font-weight:600;padding:8px 3px}td{padding:7px 3px;border-top:1px solid var(--line)}
+input{background:#111722;color:white;border:1px solid #414b5e;border-radius:8px;padding:9px 3px;width:100%;min-width:0;text-align:center;font-size:14px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--lime)}
+.actions{display:flex;gap:8px;padding:10px 12px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 13px;font-weight:650}.btn.primary{background:var(--lime);color:#17210e;border:0}.btn.danger{color:#ff9b9b}
+.progress{height:7px;background:#30394a;border-radius:9px;overflow:hidden;margin:12px 0}.bar{height:100%;background:var(--lime);width:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#171b27;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:4}
+nav button{background:none;border:0;color:var(--muted);font-size:12px;padding:6px}nav button.active{color:var(--lime)}
+.view{display:none}.view.active{display:block}.historyrow{padding:12px 0;border-bottom:1px solid var(--line)}
+.timer{font-size:42px;text-align:center;font-weight:800;color:var(--lime);padding:15px}
+label{font-size:12px;color:var(--muted)}.field{display:flex;gap:10px;align-items:center}.field>*{flex:1}
+</style></head>
+<body>
+<header><div class="brand"><span class="logo">🏋</span><div>LIFTLOG<div class="sub">YOUR PERSONAL GYM TRACKER</div></div></div></header>
+<main>
+<section id="workout" class="view active">
+<div class="stats"><div class="stat"><small>SET SELESAI</small><strong id="doneCount">0/0</strong></div><div class="stat"><small>VOLUME</small><strong id="volume">0</strong><small>kg × reps</small></div><div class="stat"><small>LATIHAN</small><strong id="exCount">7</strong></div></div>
+<div class="muted">PILIH PROGRAM</div><div class="days" id="days"></div>
+<h2 id="dayTitle">Upper A</h2><div class="muted" id="dayDesc">Chest & Back</div>
+<div class="progress"><div class="bar" id="bar"></div></div><div id="exerciseList"></div>
+<div class="card"><b>Rest timer</b><div class="timer" id="timer">02:00</div><div class="field"><button class="btn" onclick="setTimer(60)">60s</button><button class="btn" onclick="setTimer(90)">90s</button><button class="btn" onclick="setTimer(120)">120s</button><button class="btn" onclick="setTimer(180)">180s</button></div><div class="actions"><button class="btn primary" onclick="startTimer()">Start</button><button class="btn" onclick="stopTimer()">Stop / Reset</button></div></div>
+<div class="actions"><button class="btn primary" onclick="finishWorkout()">Selesaikan workout</button></div>
+</section>
+<section id="history" class="view"><h2>Riwayat latihan</h2><p class="muted">Sesi yang kamu selesaikan akan tersimpan di perangkat ini.</p><div id="historyList"></div></section>
+<section id="settings" class="view"><h2>Pengaturan</h2><div class="card"><p><b>Target body recomposition</b></p><div class="field"><div><label>Kalori / hari</label><strong>2.300 kcal</strong></div><div><label>Protein / hari</label><strong>180 g</strong></div></div><p class="muted">Program Upper-Lower 4 hari. Data latihan disimpan lokal di browser HP ini.</p><button class="btn danger" onclick="if(confirm('Hapus semua riwayat dan data latihan?')){localStorage.clear();location.reload()}">Hapus semua data</button></div></section>
+</main>
+<nav><button class="active" data-view="workout">🏋️<br>Workout</button><button data-view="history">📈<br>History</button><button data-view="settings">⚙️<br>Settings</button></nav>
+<script>
+const plans={
+"Upper A":{desc:"Chest & Back",ex:[["Barbell Bench Press",3,"6–10"],["Lat Pulldown",3,"8–12"],["Incline Dumbbell Press",3,"8–12"],["Seated Cable Row",3,"8–12"],["Dumbbell Lateral Raise",3,"12–20"],["Triceps Pushdown",2,"10–15"],["Dumbbell Biceps Curl",2,"10–15"]]},
+"Lower A":{desc:"Quadriceps & Core",ex:[["Barbell Squat",3,"6–10"],["Romanian Deadlift",3,"8–12"],["Leg Press",3,"10–12"],["Leg Curl",3,"10–15"],["Standing Calf Raise",3,"12–15"],["Cable Crunch",3,"12–15"]]},
+"Upper B":{desc:"Shoulder & V-Taper",ex:[["Shoulder Press",3,"8–10"],["Chest-Supported Row",3,"8–12"],["Machine Chest Press",3,"8–12"],["Neutral-Grip Lat Pulldown",3,"8–12"],["Cable Lateral Raise",3,"12–20"],["Rear Delt Fly",3,"12–20"],["Hammer Curl",2,"10–15"],["Overhead Triceps Extension",2,"10–15"]]},
+"Lower B":{desc:"Glutes & Hamstring",ex:[["Leg Press",3,"10–12"],["Hip Thrust",3,"8–12"],["Bulgarian Split Squat",2,"8–12"],["Seated Leg Curl",3,"10–15"],["Leg Extension",2,"12–15"],["Calf Raise",3,"12–15"],["Hanging Knee Raise",3,"10–15"]]}
+};
+let day="Upper A",data=JSON.parse(localStorage.getItem("liftlog_data")||"{}"),history=JSON.parse(localStorage.getItem("liftlog_history")||"[]"),extra={},timerVal=120,timerId=null;
+const save=()=>localStorage.setItem("liftlog_data",JSON.stringify(data));
+const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+function key(d,e,i){return d+"|"+e+"|"+i}
+function renderDays(){document.getElementById("days").innerHTML=Object.keys(plans).map(d=>`<button class="day ${d===day?'active':''}" onclick="day='${d}';render()">${d}</button>`).join("")}
+function render(){renderDays();let p=plans[day];document.getElementById("dayTitle").textContent=day;document.getElementById("dayDesc").textContent=p.desc;document.getElementById("exCount").textContent=p.ex.length;
+let total=0,done=0,vol=0,html="";
+p.ex.forEach(([name,n,range],ei)=>{let count=extra[day+"|"+name]||n;html+=`<div class="exercise"><div class="exhead"><div><b>${ei+1}. ${name}</b><small>${count} sets · target ${range}</small></div><span>▾</span></div><table><thead><tr><th>SET</th><th>PREVIOUS</th><th>KG</th><th>REPS</th><th>✓</th></tr></thead><tbody>`;
+for(let i=0;i<count;i++){let k=key(day,name,i),v=data[k]||{};total++;if(v.done){done++;vol+=(+v.kg||0)*(+v.reps||0)}html+=`<tr><td>${i+1}</td><td class="muted">—</td><td><input aria-label="Set ${i+1} kg" type="number" inputmode="decimal" step=".5" placeholder="kg" value="${esc(v.kg||"")}" onchange="update('${esc(k)}','kg',this.value)"></td><td><input aria-label="Set ${i+1} reps" type="number" inputmode="numeric" placeholder="reps" value="${esc(v.reps||"")}" onchange="update('${esc(k)}','reps',this.value)"></td><td><input type="checkbox" ${v.done?'checked':''} onchange="update('${esc(k)}','done',this.checked);if(this.checked)startTimer()"></td></tr>`}
+html+=`</tbody></table><div class="actions"><button class="btn" onclick="changeSets('${esc(name)}',1)">＋ Add set</button><button class="btn" onclick="changeSets('${esc(name)}',-1)">－ Remove set</button></div></div>`});
+document.getElementById("exerciseList").innerHTML=html;document.getElementById("doneCount").textContent=done+"/"+total;document.getElementById("volume").textContent=vol.toLocaleString("id-ID");document.getElementById("bar").style.width=(total?done/total*100:0)+"%"}
+function update(k,field,value){data[k]={...(data[k]||{}),[field]:value};save();render()}
+function changeSets(name,delta){let k=day+"|"+name,n=extra[k]||plans[day].ex.find(x=>x[0]===name)[1];extra[k]=Math.max(1,n+delta);render()}
+function setTimer(s){timerVal=s;showTimer()}
+function showTimer(){document.getElementById("timer").textContent=String(Math.floor(timerVal/60)).padStart(2,"0")+":"+String(timerVal%60).padStart(2,"0")}
+function startTimer(){stopTimer(false);timerId=setInterval(()=>{timerVal--;showTimer();if(timerVal<=0){stopTimer(false);if(navigator.vibrate)navigator.vibrate([250,100,250]);alert("Rest selesai! Lanjut set berikutnya.")}},1000)}
+function stopTimer(reset=true){clearInterval(timerId);timerId=null;if(reset){timerVal=120;showTimer()}}
+function finishWorkout(){let p=plans[day],sets=[];p.ex.forEach(([name,n])=>{for(let i=0;i<(extra[day+"|"+name]||n);i++){let v=data[key(day,name,i)]||{};if(v.done)sets.push({name,set:i+1,kg:v.kg,reps:v.reps})}});if(!sets.length){alert("Belum ada set yang diselesaikan.");return}history.unshift({day,date:new Date().toLocaleString("id-ID"),sets});localStorage.setItem("liftlog_history",JSON.stringify(history));renderHistory();alert("Workout tersimpan di riwayat!")}
+function renderHistory(){document.getElementById("historyList").innerHTML=history.length?history.map(h=>`<div class="historyrow"><b>${h.day}</b><div class="muted">${h.date} · ${h.sets.length} set selesai</div>${h.sets.map(s=>`<div>${s.name} — ${s.kg||"?"} kg × ${s.reps||"?"}</div>`).join("")}</div>`).join(""):'<p class="muted">Belum ada riwayat. Selesaikan workout untuk menyimpan sesi.</p>'}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));document.getElementById(b.dataset.view).classList.add("active");renderHistory()});
+render();renderHistory();showTimer();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js');
+</script></body></html>
